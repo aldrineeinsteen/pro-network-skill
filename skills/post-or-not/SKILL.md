@@ -62,7 +62,7 @@ Segment reactions:
 Top 2 fixes: 1) ... 2) ...
 Rewritten hook: ...            (REVISE only)
 Replacement angle: ...         (DON'T POST only)
-Risks checked: confidentiality ✓|✗ sources ✓|✗ tone ✓|✗ employer-opinion ✓|✗ advice ✓|✗ off-limits ✓|✗
+Risks checked: confidentiality ✓|✗ sources ✓|✗ employer-opinion ✓|✗ politics ✓|✗ advice ✓|✗ off-limits ✓|✗ fabrication ✓|✗ tone ✓|✗
 ```
 
 ## Guardrails
