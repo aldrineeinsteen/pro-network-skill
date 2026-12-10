@@ -29,10 +29,12 @@ from pathlib import Path
 ROOT = Path(os.environ.get("PRO_NETWORK_ROOT", Path(__file__).resolve().parents[1]))
 
 # Files and folders that never go in the public repo but the Daily Run needs.
-# The CV and the LinkedIn export are deliberately NOT synced: only on-demand
-# commands use them, and they stay on the owner's machine.
-SYNC_FILES = ["config/profile.md", "data/jobs.csv", "data/connections-pipeline.csv"]
-SYNC_DIRS = {"data/messages": "*.md", "logs": "*.md", "data/cv/tailored": "*.md"}
+# The CV and the LinkedIn data export are deliberately NOT synced: only on-demand
+# commands use them, and they stay on the owner's machine. The LinkedIn API token
+# (.env) is never synced: cloud runs read it from environment secrets.
+SYNC_FILES = ["config/profile.md", "data/jobs.csv", "data/connections-pipeline.csv", "data/linkedin-posts.jsonl"]
+SYNC_DIRS = {"data/messages": "*.md", "logs": "*.md", "data/cv/tailored": "*.md", "data/engagement": "*.md",
+             "data/linkedin-analytics": "*.xlsx"}
 
 
 def read_state_settings() -> tuple[str, Path]:

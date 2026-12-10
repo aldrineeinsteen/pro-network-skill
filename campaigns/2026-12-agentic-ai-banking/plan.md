@@ -5,7 +5,7 @@
 
 > **Timing note.** Starting on the next posting day (Mon 14 Dec 2026) runs the arc into Christmas: 8 slots before 24 Dec, and the last 2 after the break. That splits the recap from the build-up and lands on low-attention days. The recommended start is **Mon 4 Jan 2027**, giving 4–15 Jan 2027. Dates are computed by campaign-engine when the owner approves (weekdays, UK bank holidays skipped).
 
-| Day | Date | Title | Flavour | Segment | Format | Pillar | Status | Taplio draft |
+| Day | Date | Title | Flavour | Segment | Format | Pillar | Status | Post URN |
 |-----|------|-------|---------|---------|--------|--------|--------|--------------|
 | 1 | tbc | Why most agentic AI pilots in banks stall before production | Contrarian | Banking tech leaders | text | 1 | planned | – |
 | 2 | tbc | A 5-layer reference architecture for agentic AI in a bank | Architecture breakdown | Architects & engineers | carousel | 1 | planned | – |

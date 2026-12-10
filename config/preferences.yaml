@@ -51,6 +51,11 @@ connections:
 approval:
   mode: per_item               # per_item | per_batch
 
+# Official LinkedIn API (publishing only). Token and client secrets live in .env
+# or the cloud environment's secrets, never here.
+linkedin:
+  api_version: "202611"        # LinkedIn-Version header (YYYYMM); bump when LinkedIn sunsets it (HTTP 426)
+
 # Where private files live when the Daily Run runs in the cloud.
 # The cloud copy of this public repo has no git-ignored files, so
 # scripts/state_sync.py pulls them from a PRIVATE repo and pushes them back.
