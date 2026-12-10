@@ -5,7 +5,7 @@ description: Drafts LinkedIn direct messages that the owner sends: post-accept o
 
 # Messaging
 
-Draft-only. **Taplio has no DM tool, so Claude drafts and the owner sends.** Every message is personal, ≤ 120 words and makes one ask.
+Draft-only. **LinkedIn has no public messaging API for individuals, so Claude drafts and the owner sends.** Every message is personal, ≤ 120 words and makes one ask.
 
 ## Trigger
 `/dm <person> <purpose>`, a pasted recruiter message, jobs follow-ups due, a newly accepted connection (from **connections**), or the Daily Run listing drafts due.
@@ -16,7 +16,7 @@ Draft-only. **Taplio has no DM tool, so Claude drafts and the owner sends.** Eve
 - Today's `data/messages/YYYY-MM-DD.md` (to avoid duplicate text and count drafts).
 
 ## Tools used
-- None on LinkedIn. Optional read-only: `get_post` to quote accurately from the person's post; `find_comments_to_reply` to find their comment.
+- None on LinkedIn. To quote someone's post or comment accurately, ask the owner to paste it.
 - If the real context can't be found, ask the owner for it. Never invent a shared moment.
 
 ## Needs approval
