@@ -1,0 +1,16 @@
+Notes:
+"When exporting your connection data, you may notice that some of the email addresses are missing."
+
+First Name,Last Name,URL,Email Address,Company,Position,Connected On
+Testa,Alpha,https://www.linkedin.com/in/fixture-alpha,,Example Bank plc,Head of Architecture,03 Jan 2024
+Testb,Bravo,https://www.linkedin.com/in/fixture-bravo,,Example Bank plc,Chief Technology Officer,14 Feb 2024
+Testc,Charlie,https://www.linkedin.com/in/fixture-charlie,,Example Bank plc,Enterprise Architect,02 Mar 2025
+Testd,Delta,https://www.linkedin.com/in/fixture-delta,,Fictional Consulting Ltd,Enterprise Architect,19 Apr 2025
+Teste,Echo,https://www.linkedin.com/in/fixture-echo,,Sample Payments Ltd,Senior Data Scientist,07 May 2025
+Testf,Foxtrot,https://www.linkedin.com/in/fixture-foxtrot,,Sample Payments Ltd,Machine Learning Engineer,21 Jun 2025
+Testg,Golf,https://www.linkedin.com/in/fixture-golf,,Demo Building Society,Model Risk Manager,30 Jul 2025
+Testh,Hotel,https://www.linkedin.com/in/fixture-hotel,,Placeholder Search,Talent Partner,11 Aug 2025
+Testi,India,https://www.linkedin.com/in/fixture-india,,Placeholder Search,Senior Recruitment Consultant,02 Sep 2025
+Testj,Juliet,https://www.linkedin.com/in/fixture-juliet,,Fictional Consulting Ltd,Managing Consultant,15 Oct 2025
+Testk,Kilo,https://www.linkedin.com/in/fixture-kilo,,Mock Insurance Group,Product Owner,01 Nov 2025
+Testl,Lima,https://www.linkedin.com/in/fixture-lima,,Nowhere Bakery,Owner,05 Dec 2025
