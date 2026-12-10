@@ -1,0 +1,13 @@
+{
+  "name": "pro-network-skill",
+  "owner": {
+    "name": "Aldrine Einsteen"
+  },
+  "plugins": [
+    {
+      "name": "pro-network-skill",
+      "source": "./",
+      "description": "LinkedIn operating system: campaigns, posts, engagement, jobs, messaging and connections, all approval-gated."
+    }
+  ]
+}

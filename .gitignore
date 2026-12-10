@@ -1,0 +1,19 @@
+# Private data: never commit (CLAUDE.md §2.8)
+data/
+.env
+.env.*
+*.csv
+*.pdf
+*.docx
+config/profile.md
+
+# Logs name commenters and connection targets: keep them local
+logs/*.md
+
+# Synthetic test fixtures are safe to commit
+!tests/fixtures/*.csv
+
+# Tooling
+__pycache__/
+*.pyc
+.DS_Store

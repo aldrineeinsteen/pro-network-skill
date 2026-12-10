@@ -1,0 +1,10 @@
+{
+  "name": "pro-network-skill",
+  "version": "0.1.0",
+  "description": "A LinkedIn operating system: plan 10-day campaigns, research, write and score posts, engage, track jobs, draft messages and grow a career network. Every outward action needs the owner's approval.",
+  "author": {
+    "name": "Aldrine Einsteen"
+  },
+  "license": "Apache-2.0",
+  "keywords": ["linkedin", "taplio", "content", "networking", "career", "jobs"]
+}
