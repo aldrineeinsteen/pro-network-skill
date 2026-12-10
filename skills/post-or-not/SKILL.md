@@ -1,6 +1,6 @@
 ---
 name: post-or-not
-description: Scores a LinkedIn draft and returns POST, REVISE or DON'T POST. It cold-reads the draft as each audience segment, applies weighted dimensions and hard vetoes (confidentiality, unsourced stats, employer opinion, investment advice). Use for "/post-or-not", "should I post this", "score this draft", "is this good enough", a pasted draft or a Taplio draft id, and for every draft post-writer produces.
+description: Scores a LinkedIn draft and returns POST, REVISE or DON'T POST. It cold-reads the draft as each audience segment, applies weighted dimensions and hard vetoes (confidentiality, unsourced stats, employer opinion, investment advice). Use for "/post-or-not", "should I post this", "score this draft", "is this good enough", a pasted draft or a draft file, and for every draft post-writer produces.
 ---
 
 # Post-or-Not Evaluator
@@ -8,20 +8,20 @@ description: Scores a LinkedIn draft and returns POST, REVISE or DON'T POST. It 
 A strict editor that sits between every draft and the owner's name. **Hard vetoes are checked first**: a draft that trips one is DON'T POST whatever its score.
 
 ## Trigger
-`/post-or-not` with pasted text or a Taplio draft id, "should I post this?", or automatically for each post-writer variant.
+`/post-or-not` with pasted text or a draft file path, "should I post this?", or automatically for each post-writer variant.
 
 ## Inputs
-- The draft (pasted, a file under `campaigns/*/drafts/`, or `get_draft <id>`).
+- The draft (pasted, or a file under `campaigns/*/drafts/` or `content/drafts/`).
 - Its research note (claims table), if it exists.
 - `config/profile.md` (sayable / never-mention / off-limits), `config/preferences.yaml` (`post_or_not` thresholds and weights, `jobs.titles` for career signal).
-- `audiences/segments.md`, the campaign `plan.md` (arc and the neighbouring days), this week's `search_inspiration` results if research ran.
+- `audiences/segments.md`, the campaign `plan.md` (arc and the neighbouring days), the research note's comparable posts and saturation notes, if research ran.
 
 ## Tools used
-- Taplio: `get_draft` (to fetch by id), `search_inspiration` (originality check, if no research note).
-- If Taplio is unavailable, say so in one line and evaluate pasted text only.
+- None on LinkedIn. Reads files and pasted text only.
+- Web search for the originality check if there is no research note (what top creators said on this topic this week).
 
 ## Needs approval
-None. Evaluation is read-only and never changes the Taplio draft (post-writer applies the fixes).
+None. Evaluation is read-only and never edits the draft (post-writer applies the fixes).
 
 ## Procedure
 1. **Hard vetoes.** Check each and record ✓ or ✗ with the offending line:
