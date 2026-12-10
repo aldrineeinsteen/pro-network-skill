@@ -29,6 +29,9 @@ linkedin:
 """
 
 
+GOOD_TOKEN = "AQ" + "x1_-" * 40
+
+
 class FakeLinkedIn:
     def __init__(self, posts_status=201):
         self.calls = []
@@ -43,6 +46,10 @@ class FakeLinkedIn:
             return self.posts_status, {}, b'{"message":"denied"}'
         if req.full_url == li.UGC_URL:
             return 201, {"x-restli-id": "urn:li:ugcPost:99"}, b""
+        if req.full_url == li.USERINFO_URL:
+            if req.get_header("Authorization") == f"Bearer {GOOD_TOKEN}":
+                return 200, {}, json.dumps({"sub": "abc123", "name": "Fictional Person"}).encode()
+            return 401, {}, b'{"message":"invalid token"}'
         return 404, {}, b""
 
 
@@ -209,6 +216,70 @@ class LinkedInClientTests(unittest.TestCase):
         env = li.load_env()
         self.assertEqual(env["LINKEDIN_ACCESS_TOKEN"], "fresh")
         self.assertEqual(env["LINKEDIN_TOKEN_EXPIRES_AT"], later)
+
+    # ------------------------------------------------------------------ login (no client secret)
+    def login(self, *argv, stdin=""):
+        saved = sys.stdin
+        sys.stdin = io.StringIO(stdin)
+        try:
+            return self.run_cli("login", *argv)
+        finally:
+            sys.stdin = saved
+
+    def test_login_saves_token_urn_and_60_day_expiry(self):
+        rc, out = self.login("--stdin", "--expect", "Fictional Person", stdin=GOOD_TOKEN + "\n")
+        self.assertEqual(rc, 0, out)
+        env = li.load_env()
+        self.assertEqual(env["LINKEDIN_ACCESS_TOKEN"], GOOD_TOKEN)
+        self.assertEqual(env["LINKEDIN_PERSON_URN"], "urn:li:person:abc123")
+        self.assertAlmostEqual(li.token_days_left(env), 60, delta=0.1)
+        self.assertNotIn(GOOD_TOKEN, out)                       # never echoed
+        self.assertNotIn("LINKEDIN_CLIENT_SECRET", env)         # no app secret involved
+
+    def test_login_refuses_someone_elses_token(self):
+        rc, out = self.login("--stdin", "--expect", "Another Name", stdin=GOOD_TOKEN + "\n")
+        self.assertNotEqual(rc, 0)
+        self.assertIn("Not saved", out)
+        self.assertFalse(li.ENV_FILE.exists())
+
+    def test_login_rejects_an_invalid_token(self):
+        rc, out = self.login("--stdin", stdin="AQ" + "z" * 150 + "\n")
+        self.assertNotEqual(rc, 0)
+        self.assertIn("401", out)
+        self.assertFalse(li.ENV_FILE.exists())
+
+    def test_identity_check_by_name_and_url(self):
+        me = {"name": "Fictional Person", "sub": "abc"}
+        self.assertTrue(li.identity_check("fictional person", me)[0])
+        self.assertTrue(li.identity_check("https://www.linkedin.com/in/fictional-person-12ab/", me)[0])
+        ok, msg = li.identity_check("https://www.linkedin.com/in/fp-architect", me)
+        self.assertTrue(ok)                                     # vanity slugs vary: warn, don't block
+        self.assertIn("check the name", msg)
+        self.assertFalse(li.identity_check("Someone Else", me)[0])
+
+    def test_wait_for_token_ignores_old_clipboard_and_junk(self):
+        clips = iter([GOOD_TOKEN, GOOD_TOKEN, "hello world", "AQ" + "q" * 120, GOOD_TOKEN + " "])
+        state = {"cur": GOOD_TOKEN}
+
+        def fake_clip():
+            state["cur"] = next(clips, state["cur"])
+            return state["cur"]
+        saved = li.read_clipboard, li.time.sleep
+        li.read_clipboard, li.time.sleep = fake_clip, lambda _s: None
+        try:
+            # The token already on the clipboard before login started must not be taken.
+            with self.assertRaises(SystemExit), contextlib.redirect_stdout(io.StringIO()):
+                li.wait_for_token(timeout=0.05)
+            clips = iter(["old clipboard", "hello world", "AQ" + "q" * 120, GOOD_TOKEN])
+            state["cur"] = None
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                token, me = li.wait_for_token(timeout=5)
+            self.assertEqual(token, GOOD_TOKEN)
+            self.assertEqual(me["sub"], "abc123")
+            self.assertIn("still waiting", out.getvalue())   # the invalid AQ… text was checked and skipped
+        finally:
+            li.read_clipboard, li.time.sleep = saved
 
 
 if __name__ == "__main__":

@@ -9,8 +9,8 @@ Run the onboarding flow from `CLAUDE.md` §12, one step at a time, and confirm e
 2. **LinkedIn API (publishing only; optional, since without it posts are handed over as copy-ready text).** Walk the owner through:
    1. Create an app at https://www.linkedin.com/developers/apps. LinkedIn requires associating it with a LinkedIn Page the owner administers.
    2. Under **Products**, add *Sign In with LinkedIn using OpenID Connect* and *Share on LinkedIn* (both self-serve).
-   3. Under **Auth**, add the redirect URL `http://localhost:8765/callback`, then put `LINKEDIN_CLIENT_ID` and `LINKEDIN_CLIENT_SECRET` in `.env` (git-ignored; confirm with `git check-ignore .env`).
-   4. Run `python3 skills/campaign-engine/scripts/linkedin.py auth`, then `whoami`, and check the name matches the profile. The token lasts 60 days; the Daily Run warns 7 days before expiry. If the state repo already holds a shared session (step 7), skip this: run `state_sync.py secrets import-key --paste` instead, and the session is pulled.
+   3. Run `/pro-network-skill:setup <profile URL>`. It needs no client ID, secret or redirect URL: the owner only approves on LinkedIn's Token Generator page and clicks *Copy token*.
+   4. Check `whoami` matches the profile. The token lasts 60 days; the Daily Run warns 7 days before expiry. If the state repo already holds a shared session (step 7), skip this: run `state_sync.py secrets import-key --paste` instead, and the session is pulled.
    5. Optionally make a dry run: `linkedin.py post <a draft file> --owner-approved --dry-run` shows exactly what would be sent, and sends nothing.
 3. **Segments.** Ask for the LinkedIn data export (Settings → Data privacy → Get a copy of your data → Connections). Once `data/linkedin-export/Connections.csv` exists, run the **pro-network-skill:connections** skill, section B.
 4. **CV.** Ask for the master CV, to be saved as `data/cv/master.<ext>` (git-ignored). Don't read it into any committed file.

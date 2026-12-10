@@ -51,7 +51,7 @@ Plans a 10-slot campaign, then executes it one publishing day at a time through 
 
 ### B. Daily Run (CLAUDE.md §10)
 0. **Cloud run** (`state.mode: private-repo`, or no `config/profile.md` and `PRO_NETWORK_STATE_REPO` is set): run `python3 scripts/state_sync.py pull` first. If it fails, stop and give the owner a pack with one line: the error. Never run without the profile, because the confidentiality checks depend on it.
-1. Read the inputs. Find today's and tomorrow's slots. Run `linkedin.py token-status` (it pulls the shared session first if needed), and if it shows fewer than 7 days left, put a re-authorise line in the pack: `auth` on any one device renews it for all.
+1. Read the inputs. Find today's and tomorrow's slots. Run `linkedin.py token-status` (it pulls the shared session first if needed), and if it shows fewer than 7 days left, put a re-authorise line in the pack: `/pro-network-skill:setup` on any one device renews it for all.
 2. **Content, today's slot** (if not yet `drafted`):
    1. Run **research** in light mode → `research/dayNN.md`.
    2. Run **post-writer** → 3 variants in `drafts/dayNN-<flavour>.md`.

@@ -57,21 +57,21 @@ Upload each zip in claude.ai → Settings → Capabilities → Skills. Each zip 
 
 1. Create an app at https://www.linkedin.com/developers/apps. LinkedIn asks you to associate it with a LinkedIn Page you administer.
 2. Under **Products**, add *Sign In with LinkedIn using OpenID Connect* and *Share on LinkedIn*.
-3. Under **Auth**, add the redirect URL `http://localhost:8765/callback`. Put `LINKEDIN_CLIENT_ID` and `LINKEDIN_CLIENT_SECRET` in `.env`, which is git-ignored.
-4. Sign in once, and check you're signed in as yourself:
+3. In Claude Code, run `/pro-network-skill:setup https://www.linkedin.com/in/<you>`. A LinkedIn page opens: pick your app, tick **openid**, **profile** and **w_member_social**, then **Request access token** → **Allow** → **Copy token**. Claude does the rest: it checks the token is yours, saves it, encrypts it and commits it to your private state repo. No client ID or secret is needed.
+   Without Claude: `python3 skills/campaign-engine/scripts/linkedin.py login --expect "<your name>"`. Prefer the classic redirect? Add the redirect URL `http://localhost:8765/callback`, put `LINKEDIN_CLIENT_ID`/`LINKEDIN_CLIENT_SECRET` in `.env`, and run `linkedin.py auth`.
+4. Check, and make a dry run that sends nothing:
    ```bash
-   python3 skills/campaign-engine/scripts/linkedin.py auth
    python3 skills/campaign-engine/scripts/linkedin.py whoami
    python3 skills/campaign-engine/scripts/linkedin.py post <draft> --owner-approved --dry-run   # sends nothing
    ```
-Tokens last 60 days, and the Daily Run warns you a week before expiry. Re-run `auth` on any one device to renew.
+Tokens last 60 days, and the Daily Run warns you a week before expiry. Run `/pro-network-skill:setup` again on any one device to renew.
 
 **Sign in once for all your devices.** With the private state repo below set up, run this once on the device where you signed in:
 ```bash
 python3 scripts/state_sync.py secrets init            # creates a vault key (macOS Keychain) and saves your session, encrypted
 python3 scripts/state_sync.py secrets show-key --copy # copies the key to the clipboard; it is never printed
 ```
-On each other Mac, run `python3 scripts/state_sync.py secrets import-key --paste`. For cloud runs, add the key as the `PRO_NETWORK_SECRETS_KEY` environment secret. From then on, `auth` on any device shares the new token, and every other device and cloud run pulls it before publishing. `secrets status` shows each side's expiry. If the key leaks, run `secrets init --force` to replace it, then update the other devices. The script posts text only; carousels, images and polls are handed to you to post.
+On each other Mac, run `python3 scripts/state_sync.py secrets import-key --paste`. For cloud runs, add the key as the `PRO_NETWORK_SECRETS_KEY` environment secret. From then on, `setup`/`login` on any device shares the new token, and every other device and cloud run pulls it before publishing. `secrets status` shows each side's expiry. If the key leaks, run `secrets init --force` to replace it, then update the other devices. The script posts text only; carousels, images and polls are handed to you to post.
 
 ## Running the Daily Run in the cloud
 
