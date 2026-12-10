@@ -19,6 +19,7 @@ Read this file fully before doing anything. Then read `config/profile.md` and `c
 | 7 | **Messaging** | DM drafts: openers, recruiter replies, referral asks, follow-ups | On demand |
 | 8 | **Connections** | Career-progression connection suggestions with invite notes | Weekly |
 | 9 | **Analytics & Retro** | What worked, what to change next campaign | Weekly + end of campaign |
+| 10 | **Profile Review** | Score the LinkedIn profile and write a restructured, copy-ready version | On demand; quarterly |
 
 Everything runs as **plan → draft → human approval → execute → log**.
 
@@ -72,6 +73,7 @@ Run `whoami` once per session and check it matches `config/profile.md` before pu
 | Likes | Owner | Suggested in the pack. |
 | Connection pool, invitations, past posts | LinkedIn data export → `data/linkedin-export/` (`Connections.csv`, `Invitations.csv`, `Shares.csv`) | Settings → Data privacy → Get a copy of your data. Refresh monthly. |
 | Connection invitations | Owner, with Claude's ≤ 300-character note | Logged when the owner confirms. |
+| Profile content / edits | Data export (`Profile.csv`, `Positions.csv`, `Skills.csv`…) or owner-saved profile PDFs → `data/linkedin-export/`; the owner applies edits | No profile-edit API for individuals. |
 | Messages | Owner, from Claude's draft | Drafts saved in `data/messages/`. |
 | Comparable posts | Swipe file, owner paste-ins, web search results | Never fetch linkedin.com pages. |
 | Job leads | LinkedIn job-alert emails (Gmail/Outlook connector), URLs the owner pastes | Read-only. |
@@ -116,7 +118,8 @@ pro-network-skill/
 │   ├── jobs/
 │   ├── messaging/
 │   ├── connections/              # includes scripts/build_segments.py (section 8)
-│   └── analytics-retro/          # includes scripts/parse_analytics_export.py (section 3.2)
+│   ├── analytics-retro/          # includes scripts/parse_analytics_export.py (section 3.2)
+│   └── profile-review/           # includes scripts/extract_profile.py (section 7.9)
 ├── campaigns/
 │   └── 2026-12-agentic-ai-banking/
 │       ├── plan.md               # the 10-day plan (section 6 format)
@@ -133,6 +136,7 @@ pro-network-skill/
 ├── data/                         # GIT-IGNORED
 │   ├── linkedin-export/          # LinkedIn data export (Connections.csv, Invitations.csv, Shares.csv)
 │   ├── linkedin-analytics/       # LinkedIn content-analytics exports (.xlsx)
+│   ├── profile-review/           # profile reviews + restructured, copy-ready proposals
 │   ├── linkedin-posts.jsonl      # publish queue + ledger (approved text, status, post URN)
 │   ├── jobs.csv                  # job tracker
 │   ├── cv/                       # master CV and tailored versions
@@ -300,6 +304,13 @@ For each: name, role, company, bucket, why now (the real interaction or reason),
 - **Weekly:** the owner's LinkedIn analytics export (or pasted numbers) for the week's posts → 3 specific actions.
 - **End of campaign:** per-day table (impressions, engagement rate, comments, profile views, new followers, segment of commenters), best/worst flavour, best hook, what to repeat, what to drop, and a recommendation for the next topic. Save to `campaigns/<id>/retro.md` and feed back into Post-or-Not weights if a dimension clearly predicted performance.
 
+
+### 7.9 Profile Review (`skills/profile-review`)
+- **Input:** the current profile from the data export, owner-saved profile PDFs, or pasted text (never fetched from linkedin.com), plus `config/profile.md`, `preferences.yaml` → `jobs`, segments and pillars.
+- **Review:** a confidentiality pass first (client and person names in descriptions not on the sayable list are flagged and replaced with safe descriptors), then an accuracy pass (no new metrics; impossible or unclear claims flagged), then a weighted scorecard (headline, About, current role, earlier roles, skills, confidentiality & accuracy, featured/URL/banner, consistency).
+- **Restructure:** 3 headline options (≤ 220), one About (≤ 2,600, hook in the first 3 lines), outcome-led experience entries (≤ 2,000 each), top 5 skills, Featured suggestions, with limits checked by `extract_profile.py lengths`.
+- **Output:** `data/profile-review/YYYY-MM-DD-review.md` and `-proposed.md` (git-ignored), ending in an apply checklist. The owner applies the changes; no public job-seeking signal without an explicit yes.
+
 ---
 
 ## 8. Audience segments from the connection pool
@@ -408,6 +419,7 @@ Installed as a plugin, each command is prefixed: `/pro-network-skill:<command>` 
 | `/connect` | Weekly connection suggestions |
 | `/segments` | Rebuild audience segments from the export |
 | `/retro` | Weekly or end-of-campaign retro |
+| `/profile-review [section]` | Review the LinkedIn profile and write a restructured version (7.9) |
 
 ---
 
