@@ -54,7 +54,8 @@ class LinkedInClientTests(unittest.TestCase):
         (root / "config" / "preferences.yaml").write_text(PREFS)
         self.draft = root / "day01-final.md"
         self.draft.write_text("Most pilots stall around the model, not in it. <!-- C1 -->\n\nWhat stalled yours?\n\n#AgenticAI #ModelRisk\n")
-        self._saved = {k: getattr(li, k) for k in ("ROOT", "ENV_FILE", "QUEUE", "PREFS", "_send")}
+        self._saved = {k: getattr(li, k) for k in ("ROOT", "ENV_FILE", "QUEUE", "PREFS", "_send", "STATE_SYNC")}
+        li.STATE_SYNC = root / "no-state-sync.py"   # no shared session in unit tests
         li.ROOT, li.ENV_FILE = root, root / ".env"
         li.QUEUE, li.PREFS = root / "data" / "linkedin-posts.jsonl", root / "config" / "preferences.yaml"
         self._env = {k: os.environ.pop(k) for k in list(os.environ) if k.startswith("LINKEDIN_") or k == "PRO_NETWORK_NOW"}
@@ -199,6 +200,15 @@ class LinkedInClientTests(unittest.TestCase):
         li.save_env({"LINKEDIN_ACCESS_TOKEN": "x", "LINKEDIN_PERSON_URN": "urn:li:person:y"})
         self.assertEqual(oct(li.ENV_FILE.stat().st_mode & 0o777), "0o600")
         self.assertEqual(li.load_env()["LINKEDIN_PERSON_URN"], "urn:li:person:y")
+
+    def test_newer_env_file_token_beats_stale_environment_secret(self):
+        later = str(int(time.time() + 50 * 86400))
+        li.save_env({"LINKEDIN_ACCESS_TOKEN": "fresh", "LINKEDIN_PERSON_URN": "urn:li:person:y",
+                     "LINKEDIN_TOKEN_EXPIRES_AT": later})
+        self.with_token(days=3)   # an old token still set as a cloud secret
+        env = li.load_env()
+        self.assertEqual(env["LINKEDIN_ACCESS_TOKEN"], "fresh")
+        self.assertEqual(env["LINKEDIN_TOKEN_EXPIRES_AT"], later)
 
 
 if __name__ == "__main__":

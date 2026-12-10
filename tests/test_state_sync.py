@@ -82,6 +82,29 @@ class StateSyncTests(unittest.TestCase):
         self.assertNotEqual(res.returncode, 0)
         self.assertIn("Refusing", res.stderr + res.stdout)
 
+    def test_pull_uses_an_attached_clone_wherever_it_is(self):
+        # A cloud task clones attached repos itself, possibly via a local git proxy URL.
+        base = Path(self.tmp.name)
+        owned = base / "fictional-owner" / "private.git"
+        git("clone", "--quiet", "--bare", str(self.remote), str(owned), cwd=base)
+        attached = base / "attached-somewhere"
+        git("clone", "--quiet", str(owned), str(attached), cwd=base)
+        env = {k: v for k, v in self.env.items() if k != "PRO_NETWORK_STATE_DIR"}
+        env["PRO_NETWORK_STATE_REPO"] = "https://github.com/fictional-owner/private.git"
+        res = subprocess.run([sys.executable, str(SCRIPT), "status"], env=env, capture_output=True, text=True)
+        self.assertIn(f"state dir: {attached}", res.stdout)
+        res = subprocess.run([sys.executable, str(SCRIPT), "pull"], env=env, capture_output=True, text=True)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual((self.ws / "config" / "profile.md").read_text(), "# fictional profile\n")
+        self.assertFalse((base / "pro-network-private").exists())   # no second clone made
+
+    def test_repo_slug_matches_every_url_form(self):
+        sys.path.insert(0, str(REPO / "scripts"))
+        import state_sync
+        forms = ["https://github.com/Owner/Private.git", "git@github.com:owner/private.git",
+                 "http://local_proxy@127.0.0.1:41437/git/owner/private", "/tmp/x/owner/private.git/"]
+        self.assertEqual({state_sync._repo_slug(f) for f in forms}, {"owner/private"})
+
     def test_pull_without_repo_configured(self):
         env = {k: v for k, v in self.env.items() if k != "PRO_NETWORK_STATE_REPO"}
         res = subprocess.run([sys.executable, str(SCRIPT), "pull"], env=env, capture_output=True, text=True)

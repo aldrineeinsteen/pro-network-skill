@@ -64,7 +64,14 @@ Upload each zip in claude.ai → Settings → Capabilities → Skills. Each zip 
    python3 skills/campaign-engine/scripts/linkedin.py whoami
    python3 skills/campaign-engine/scripts/linkedin.py post <draft> --owner-approved --dry-run   # sends nothing
    ```
-Tokens last 60 days, and the Daily Run warns you a week before expiry. Re-run `auth` to renew. The script posts text only; carousels, images and polls are handed to you to post.
+Tokens last 60 days, and the Daily Run warns you a week before expiry. Re-run `auth` on any one device to renew.
+
+**Sign in once for all your devices.** With the private state repo below set up, run this once on the device where you signed in:
+```bash
+python3 scripts/state_sync.py secrets init            # creates a vault key (macOS Keychain) and saves your session, encrypted
+python3 scripts/state_sync.py secrets show-key --copy # copies the key to the clipboard; it is never printed
+```
+On each other Mac, run `python3 scripts/state_sync.py secrets import-key --paste`. For cloud runs, add the key as the `PRO_NETWORK_SECRETS_KEY` environment secret. From then on, `auth` on any device shares the new token, and every other device and cloud run pulls it before publishing. `secrets status` shows each side's expiry. If the key leaks, run `secrets init --force` to replace it, then update the other devices. The script posts text only; carousels, images and polls are handed to you to post.
 
 ## Running the Daily Run in the cloud
 
@@ -80,7 +87,7 @@ python3 scripts/state_sync.py status    # see what syncs
 Each cloud run starts with `state_sync.py pull` and ends with `push`.
 - **What syncs:** the profile, job tracker, connections pipeline, publish queue, message and engagement drafts, tailored CVs, analytics exports and logs.
 - **What never leaves your machine:** your master CV and LinkedIn data export.
-- **The LinkedIn token is never synced.** Add `LINKEDIN_ACCESS_TOKEN`, `LINKEDIN_TOKEN_EXPIRES_AT` and `LINKEDIN_PERSON_URN` as secrets in the cloud environment.
+- **The LinkedIn session syncs only encrypted** (`secrets/linkedin.env.enc`). The cloud environment needs one secret, `PRO_NETWORK_SECRETS_KEY`, which doesn't expire. No more pasting a new token every 60 days.
 - **Safety:** the script refuses to push to a repo that isn't private, or to this repo's own remote.
 
 There are two scheduled tasks: the **Daily Run** (07:40) prepares the pack, and the **publisher** (at your posting time) publishes only posts you've approved. `/pro-network-skill:onboard` step 7 walks through it.
@@ -94,7 +101,7 @@ This repo is public. These paths are git-ignored and never committed:
 | `config/profile.md` | Your profile, voice, and the names you may and may not mention |
 | `data/` | LinkedIn exports, analytics exports, publish queue, job tracker, CVs, drafts of messages and comments, connections pipeline |
 | `logs/*.md` | Daily logs (they name people) |
-| `.env` | LinkedIn app credentials and token |
+| `.env` | LinkedIn app credentials and token (shared between devices only encrypted, via the private state repo) |
 | `*.csv`, `*.pdf`, `*.docx`, `dist/` | Documents and build output |
 
 `audiences/segments.md` is committed, but it holds aggregates only: titles shared by fewer than 2 people and companies with fewer than 3 are never written.

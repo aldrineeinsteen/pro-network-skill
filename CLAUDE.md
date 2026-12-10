@@ -58,9 +58,11 @@ The owner's own developer app (linkedin.com/developers, associated with a Linked
 | Sign In with LinkedIn using OpenID Connect | `openid profile` | `whoami`: identity check before publishing |
 | Share on LinkedIn | `w_member_social` | Publishing approved text posts (`/rest/posts`, falling back to `/v2/ugcPosts`) |
 
-Client: `skills/campaign-engine/scripts/linkedin.py` (stdlib). Commands: `auth`, `whoami`, `token-status`, `approve`, `publish-due`, `post`, `mark-posted`, `cancel`, `list`. Tokens last 60 days (no refresh for self-serve apps) and live in `.env` or the cloud environment's secrets, never in git or the state repo. `LinkedIn-Version` comes from `preferences.yaml` → `linkedin.api_version`; update it when LinkedIn sunsets a version (HTTP 426).
+Client: `skills/campaign-engine/scripts/linkedin.py` (stdlib). Commands: `auth`, `whoami`, `token-status`, `approve`, `publish-due`, `post`, `mark-posted`, `cancel`, `list`. Tokens last 60 days (no refresh for self-serve apps) and live in the git-ignored `.env`. They never go in this repo. `LinkedIn-Version` comes from `preferences.yaml` → `linkedin.api_version`; update it when LinkedIn sunsets a version (HTTP 426).
 
 **Approval-gated:** `approve`, `post` and `publish-due`. `approve`/`post` take `--owner-approved` only after the owner's yes to that exact text; the queue (`data/linkedin-posts.jsonl`) freezes the text and its hash and enforces the posting limits.
+
+**Shared session: sign in once.** `auth` on any device saves the session (app credentials + token) to the private state repo, **encrypted** with a vault key (`secrets/linkedin.env.enc`, see `scripts/secret_vault.py`). Every command that needs the token pulls it into `.env` when the device has none or it is within 7 days of expiry. An older token never replaces a newer one. Each device holds only the vault key, which does not expire: the macOS Keychain on a Mac, `PRO_NETWORK_SECRETS_KEY` in the cloud environment's secrets. Set it up with `state_sync.py secrets init` (first device), then `secrets show-key --copy` there and `secrets import-key --paste` on each other device. Never print, log or commit the vault key or the decrypted session.
 
 Run `whoami` once per session and check it matches `config/profile.md` before publishing. Without a valid token, posts are handed to the owner as copy-ready text and recorded with `mark-posted`.
 
@@ -103,7 +105,8 @@ pro-network-skill/
 ├── scripts/
 │   ├── validate_skills.py        # checks every module against section 13
 │   ├── build_skill_zips.py       # claude.ai skill zips → dist/ (git-ignored) (section 3.3)
-│   └── state_sync.py             # pull/push private state to a PRIVATE repo for cloud runs (section 10)
+│   ├── state_sync.py             # pull/push private state to a PRIVATE repo for cloud runs (section 10)
+│   └── secret_vault.py           # encrypts the shared LinkedIn session in the state repo (section 3.1)
 ├── tests/                        # unit tests + synthetic fixtures (fictional people only)
 ├── config/
 │   ├── profile.md                # who the owner is, voice, sayable/unsayable names
@@ -375,7 +378,7 @@ linkedin:
 
 A Claude scheduled task runs each weekday around 07:40 Europe/London with the prompt *"Run the pro-network-skill daily run"*.
 
-**Cloud runs.** The owner's target is a **cloud** scheduled task. A cloud run sees only the GitHub clone of this public repo, and Claude's local memory is not available to it. So the private files the run needs (`config/profile.md`, `data/jobs.csv`, `data/connections-pipeline.csv`, `data/messages/`, `logs/`) live in a separate **private** repo. `scripts/state_sync.py pull` restores them at the start of the run and `push` saves them at the end (`state:` in `preferences.yaml`). The CV and the LinkedIn export are not synced. The publish queue `data/linkedin-posts.jsonl` is synced too, so post limits hold in the cloud. The LinkedIn token is not synced: it lives in the cloud environment's secrets. Approvals happen in the scheduled session itself: the owner opens it and replies.
+**Cloud runs.** The owner's target is a **cloud** scheduled task. A cloud run sees only the GitHub clone of this public repo, and Claude's local memory is not available to it. So the private files the run needs (`config/profile.md`, `data/jobs.csv`, `data/connections-pipeline.csv`, `data/messages/`, `logs/`) live in a separate **private** repo. `scripts/state_sync.py pull` restores them at the start of the run and `push` saves them at the end (`state:` in `preferences.yaml`). The CV and the LinkedIn export are not synced. The publish queue `data/linkedin-posts.jsonl` is synced too, so post limits hold in the cloud. The LinkedIn session travels only encrypted (section 3.1); the cloud environment holds just the vault key (`PRO_NETWORK_SECRETS_KEY`). Approvals happen in the scheduled session itself: the owner opens it and replies.
 
 It:
 
