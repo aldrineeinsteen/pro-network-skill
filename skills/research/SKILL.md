@@ -16,9 +16,9 @@ Produces the evidence every post stands on. **Every claim gets a statement, a so
 - `config/profile.md` (never-mention list), `content/pillars.md`, `audiences/segments.md`, `content/swipe-file/`.
 
 ## Tools used
-- Taplio: `search_inspiration` (comparable high-performing posts), `get_post` and `get_post_analytics` (why a post worked).
+- **Comparable posts:** posts the owner pastes or saves to `content/swipe-file/`, the owner's own past posts (`data/linkedin-export/Shares.csv` + analytics exports), and public posts that surface in web search results. Work from the snippet or pasted text; never fetch or scrape linkedin.com pages.
 - Web search and fetch for news, regulators, standards bodies and vendor publications.
-- If Taplio is unavailable, say so in one line and use web search only. Never invent a post, a number or a source.
+- If no comparable posts are available, say so in one line, ask the owner to paste 2–3 they rate, and continue with web sources. Never invent a post, a number or a source.
 
 ## Needs approval
 None. Research is read-only. It never likes, comments or saves anything on LinkedIn.
@@ -26,7 +26,7 @@ None. Research is read-only. It never likes, comments or saves anything on Linke
 ## Procedure
 
 ### Light mode
-1. Run `search_inspiration` on the slot topic (2–3 phrasings). Pick the 2 best comparable posts by engagement relative to the author's follower count, and say *why* each worked: hook type, format, specificity, timing.
+1. Find comparable posts on the slot topic: first the swipe file and anything the owner pasted, then the owner's own best past posts on the pillar (from the latest analytics export), then web search (`site:linkedin.com/posts <topic>` and 2–3 phrasings). Pick the 2 best, and say *why* each worked: hook type, format, specificity, timing. Use visible engagement where it is shown, and never guess numbers.
 2. Run 2–3 web searches restricted to the **last 7 days** for news, releases, regulator statements or data on the topic.
 3. Write **3 angles**, each a one-line thesis that the owner can credibly hold, with the segment it serves.
 4. Write **3 supporting facts**, each with source URL and date accessed. Prefer primary sources: regulator, standards body, official statistics, peer-reviewed work, the company's own release.
@@ -34,7 +34,7 @@ None. Research is read-only. It never likes, comments or saves anything on Linke
 
 ### Deep mode
 1. **Trend scan:** what changed in the last 30–90 days (regulation, products, incidents, research), with sources.
-2. **Niche creator scan:** 5–10 creators who post on this topic to the target segments. For each: angle, format mix, posting rhythm, and one thing to model. (Authors found via `search_inspiration`; no profile scraping.)
+2. **Niche creator scan:** 5–10 creators who post on this topic to the target segments. For each: angle, format mix, posting rhythm, and one thing to model. (Authors found through the swipe file, the owner's feed paste-ins and web search; no profile scraping.)
 3. **Audience pains:** 5–8 pains per primary segment, taken from comments on comparable posts and from `audiences/segments.md`.
 4. **Evidence bank:** 10–20 sourced claims the whole campaign can draw from.
 5. For campaign planning: score 3 candidate topics (credibility, demand, freshness, career value; 1–5 each) and recommend one.

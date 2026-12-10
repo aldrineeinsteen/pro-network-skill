@@ -15,7 +15,7 @@
 | C1 | ... | https://... | 2026-11-28 | 2026-12-10 | yes |
 
 ## Comparable posts
-| Post (Taplio id / URL) | Author | Why it worked | What to borrow | What to avoid |
+| Post (URL or swipe-file entry) | Author | Why it worked | What to borrow | What to avoid |
 |------------------------|--------|---------------|----------------|---------------|
 
 ## Saturation & timing
