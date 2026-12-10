@@ -29,6 +29,7 @@ The skills never script, scrape or fetch the LinkedIn website.
 | Messaging | DM drafts that you send | `/dm` |
 | Connections | 10 career-progression suggestions a week; audience segments from your export | `/connect`, `/segments` |
 | Analytics & Retro | Weekly actions and an end-of-campaign retro from your analytics export | `/retro` |
+| Profile Review | Scores your LinkedIn profile and writes a restructured, copy-ready version to a local file | `/profile-review` |
 
 ## Install
 
