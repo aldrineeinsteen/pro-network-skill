@@ -1,0 +1,61 @@
+# pro-network-skill preferences. Committed defaults; edit freely.
+# Every skill reads limits and thresholds from here, never from memory.
+
+timezone: Europe/London
+holidays: uk-england          # bank holidays skipped when computing campaign dates
+
+posting:
+  days: [Mon, Tue, Wed, Thu, Fri]
+  time: "08:15"
+  max_per_day: 1
+  max_per_week: 5
+
+limits:
+  comments_per_day: 10
+  connection_requests_per_week: 15
+  dms_per_day: 10
+
+post_or_not:
+  post_threshold: 7.5
+  revise_threshold: 6.0
+  weights:                     # must sum to 100; changed only by /retro with owner approval
+    audience_fit: 20
+    hook: 15
+    credibility: 15
+    career_signal: 15
+    originality: 10
+    campaign_fit: 10
+    clarity_voice: 10
+    timing: 5
+
+jobs:
+  titles: ["Enterprise Architect", "Principal Architect", "Head of AI Architecture", "Chief Architect"]
+  seniority: ["Principal", "Head", "Director", "Chief"]
+  sectors: ["Banking", "FinTech", "Financial Services"]
+  locations: ["UK", "Remote (UK)"]
+  terms: ["contract", "permanent"]
+  salary_floor_gbp: null       # e.g. 130000
+  day_rate_floor_gbp: null     # e.g. 850
+  sponsorship_needed: false
+  min_score_to_surface: 70
+  exclude: []                  # company names or keywords to skip
+
+engagement:
+  daily_minutes: 15
+  comments_to_draft: 5
+
+connections:
+  weekly_suggestions: 10
+  suggestion_day: Mon
+
+approval:
+  mode: per_item               # per_item | per_batch
+
+# Where private files live when the Daily Run runs in the cloud.
+# The cloud copy of this public repo has no git-ignored files, so
+# scripts/state_sync.py pulls them from a PRIVATE repo and pushes them back.
+# Env vars PRO_NETWORK_STATE_REPO / PRO_NETWORK_STATE_DIR override these.
+state:
+  mode: local                  # local | private-repo
+  repo: ""                     # e.g. https://github.com/<owner>/pro-network-private.git
+  dir: "../pro-network-private"
