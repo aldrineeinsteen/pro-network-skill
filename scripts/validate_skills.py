@@ -3,7 +3,8 @@
 
 - Every skills/<name>/SKILL.md has YAML frontmatter with `name` (= folder) and `description`.
 - Every SKILL.md has the required sections.
-- Every Taplio write-action a skill mentions also appears in its "Needs approval" section.
+- Every LinkedIn publishing command a skill mentions also appears in its "Needs approval" section.
+- No third-party LinkedIn tool (Taplio) is referenced anywhere in skills, commands, CLAUDE.md or README.
 - Every commands/*.md has a description and routes to skills that exist.
 - The plugin manifests are valid JSON.
 
@@ -19,7 +20,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = "pro-network-skill"
 REQUIRED_SECTIONS = ["Trigger", "Inputs", "Tools used", "Needs approval", "Procedure", "Outputs", "Guardrails"]
-WRITE_ACTIONS = ["publish_draft", "schedule_draft", "commit_comment_draft", "like_post", "send_connection_request"]
+WRITE_ACTIONS = ["linkedin.py approve", "linkedin.py post", "linkedin.py publish-due"]
+BANNED = re.compile(r"taplio|search_inspiration|commit_comment_draft|send_connection_request|create_comment_draft|"
+                    r"find_posts_to_comment|find_comments_to_reply|get_analytics_overview|schedule_draft", re.IGNORECASE)
 
 
 def frontmatter(text: str) -> dict[str, str] | None:
@@ -85,6 +88,15 @@ def check_commands(errors: list[str], skills: set[str]) -> int:
     return count
 
 
+def check_banned(errors: list[str]) -> None:
+    files = [*ROOT.glob("skills/**/*.md"), *ROOT.glob("skills/**/*.py"), *ROOT.glob("commands/*.md"),
+             ROOT / "CLAUDE.md", ROOT / "README.md", *ROOT.glob(".claude-plugin/*.json")]
+    for f in files:
+        for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
+            if BANNED.search(line):
+                errors.append(f"{f.relative_to(ROOT)}:{n}: third-party LinkedIn tool reference: {line.strip()[:80]}")
+
+
 def check_manifests(errors: list[str]) -> None:
     for name in ("plugin.json", "marketplace.json"):
         path = ROOT / ".claude-plugin" / name
@@ -102,6 +114,7 @@ def main() -> int:
     skills = check_skills(errors)
     n_cmds = check_commands(errors, skills)
     check_manifests(errors)
+    check_banned(errors)
     if errors:
         print("FAIL")
         for e in errors:

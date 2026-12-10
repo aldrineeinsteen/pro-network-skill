@@ -5,7 +5,7 @@ Skills read `config/profile.md`. If it is missing they stop and run onboarding.
 
 ## Identity
 - **Name:** <Your name as it appears on LinkedIn>
-- **LinkedIn profile URL:** <https://www.linkedin.com/in/...>. Must match Taplio `get_me` before any write-action.
+- **LinkedIn profile URL:** <https://www.linkedin.com/in/...>. Must match `linkedin.py whoami` before anything is published.
 - **Headline:** <Current LinkedIn headline>
 - **Positioning statement (one sentence):** <e.g. "I help banks get agentic AI from pilot to production without failing audit.">
 
