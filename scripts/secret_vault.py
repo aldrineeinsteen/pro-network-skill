@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Encrypted LinkedIn session for sharing across devices and cloud runs.
 
-Sign in once with `linkedin.py auth` on any device. The session (app credentials
-and the 60-day token) is encrypted with a vault key and stored in the PRIVATE
+Sign in once on any device (`/pro-network-skill:setup`, i.e. `linkedin.py login`). The session
+(the 60-day token, plus app credentials if you use `auth`) is encrypted with a vault key and stored in the PRIVATE
 state repo as `secrets/linkedin.env.enc`. Each other device, and each cloud run,
 decrypts it into its own git-ignored `.env`. A device needs only the vault key,
 which does not expire, so you don't sign in again per device.

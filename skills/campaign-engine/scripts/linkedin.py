@@ -10,7 +10,10 @@ those for individual members, so the skills use the owner's exports and
 pasted text for them.
 
 Commands (run from the workspace root):
-  auth                       one-time browser sign-in; writes the token to .env (git-ignored)
+  login [--expect NAME|URL]  sign in with no client ID or secret: opens LinkedIn's Token Generator,
+                             picks up the token when you click "Copy token", checks it is you,
+                             saves it to .env and shares it (encrypted) with your other devices
+  auth                       alternative sign-in with LINKEDIN_CLIENT_ID/SECRET in .env
   whoami                     show the signed-in member and the token's remaining days
   token-status               days until the 60-day token expires (exit 1 if < 7)
   approve FILE --at "YYYY-MM-DD HH:MM" --owner-approved [--slot dayNN]
@@ -26,7 +29,7 @@ With no token, publish-due prints the copy-ready text instead of posting, and
 the owner posts it by hand and then runs mark-posted.
 
 Shared session (sign in once, use everywhere): when a private state repo and a
-vault key are set up (scripts/state_sync.py, `secrets`), `auth` saves the new
+vault key are set up (scripts/state_sync.py, `secrets`), `login`/`auth` save the new
 session to the state repo encrypted, and every command that needs the token first
 pulls the shared session if this device has none or its token is within 7 days of
 expiry. Without that setup, each device keeps its own .env as before.
@@ -64,6 +67,9 @@ SCOPES = "openid profile w_member_social"
 DEFAULT_API_VERSION = "202611"
 REDIRECT_PORT = 8765
 RENEW_DAYS = 7
+TOKEN_GENERATOR_URL = "https://www.linkedin.com/developers/tools/oauth/token-generator"
+TOKEN_LIFETIME_DAYS = 60          # LinkedIn's documented lifetime for member access tokens
+TOKEN_SHAPE = re.compile(r"^[A-Za-z0-9._~+/=-]{100,}$")  # a single long opaque string, no spaces
 
 ROOT = Path(os.environ.get("PRO_NETWORK_ROOT", Path.cwd()))
 ENV_FILE = ROOT / ".env"
@@ -203,19 +209,23 @@ def _send(req: urllib.request.Request) -> tuple[int, dict, bytes]:
 
 
 def api_error(status: int, body: bytes) -> str:
-    hint = {401: "token expired or revoked: run `auth` again",
+    hint = {401: "token expired or revoked: run `login` again",
             403: "the app lacks permission for this call",
             426: "LINKEDIN_API_VERSION is no longer active: set a newer YYYYMM in preferences.yaml (linkedin.api_version)",
             429: "LinkedIn rate limit reached (150 member calls/day): try tomorrow"}.get(status, "")
     return f"LinkedIn API {status}: {body[:300].decode('utf-8', 'replace')}" + (f" ({hint})" if hint else "")
 
 
+def userinfo_status(token: str) -> tuple[int, dict, bytes]:
+    status, _, body = _send(urllib.request.Request(USERINFO_URL, headers={"Authorization": f"Bearer {token}"}))
+    return status, (json.loads(body) if status == 200 else {}), body
+
+
 def userinfo(token: str) -> dict:
-    req = urllib.request.Request(USERINFO_URL, headers={"Authorization": f"Bearer {token}"})
-    status, _, body = _send(req)
+    status, me, body = userinfo_status(token)
     if status != 200:
         raise SystemExit(api_error(status, body))
-    return json.loads(body)
+    return me
 
 
 def create_post(text: str, env: dict[str, str]) -> str:
@@ -339,10 +349,98 @@ def cmd_auth(args) -> None:
     sync_session("push")  # share it with the owner's other devices and cloud runs
 
 
+# --------------------------------------------------------------------------- login (no client secret)
+def _letters(text: str) -> str:
+    return re.sub(r"[^a-z]", "", text.lower())
+
+
+def identity_check(expect: str, me: dict) -> tuple[bool, str]:
+    """Does the signed-in member match the name or profile URL the owner gave?
+    A name must match; a URL can only be compared loosely (vanity slugs vary)."""
+    name = me.get("name") or " ".join(filter(None, [me.get("given_name"), me.get("family_name")]))
+    if not expect:
+        return True, f"signed in as {name}"
+    m = re.search(r"linkedin\.com/in/([^/?#]+)", expect)
+    if m:
+        slug = _letters(urllib.parse.unquote(m.group(1)))
+        parts = [_letters(w) for w in name.split() if _letters(w)]
+        if parts and all(p in slug for p in parts):
+            return True, f"signed in as {name}, matches {expect}"
+        return True, (f"signed in as {name}; couldn't match it to {expect} automatically "
+                      "(vanity URLs vary), so check the name is yours")
+    want = [_letters(w) for w in expect.split() if _letters(w)]
+    have = {_letters(w) for w in name.split()}
+    if want and all(w in have for w in want):
+        return True, f"signed in as {name}"
+    return False, f"the token belongs to {name!r}, not {expect!r}"
+
+
+def read_clipboard() -> str | None:
+    import shutil
+    import subprocess
+    if not shutil.which("pbpaste"):
+        return None
+    return subprocess.run(["pbpaste"], capture_output=True, text=True).stdout
+
+
+def clear_clipboard(token: str) -> None:
+    import shutil
+    import subprocess
+    if shutil.which("pbcopy") and (read_clipboard() or "").strip() == token:
+        subprocess.run(["pbcopy"], input="", text=True)
+
+
+def wait_for_token(timeout: float, interval: float = 1.0) -> tuple[str, dict]:
+    """Watch the clipboard for a new token that LinkedIn accepts; return it with the member's info."""
+    first = read_clipboard()
+    if first is None:
+        raise SystemExit("No clipboard access (pbpaste). Pipe the token in instead: `linkedin.py login --stdin`.")
+    seen = {first.strip()}
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        cur = (read_clipboard() or "").strip()
+        if cur not in seen:
+            seen.add(cur)
+            if TOKEN_SHAPE.match(cur):
+                status, me, body = userinfo_status(cur)
+                if status == 200:
+                    return cur, me
+                print(f"copied text isn't a usable token ({api_error(status, body)}); still waiting…")
+        time.sleep(interval)
+    raise SystemExit(f"No token copied within {int(timeout)} s. Run `login` again when ready.")
+
+
+def cmd_login(args) -> int:
+    if args.stdin:
+        token = sys.stdin.readline().strip()
+        status, me, body = userinfo_status(token)
+        if status != 200:
+            raise SystemExit(api_error(status, body))
+    else:
+        print("1. On the page that opens, sign in to LinkedIn if asked, then:\n"
+              "   pick your app → tick openid, profile, w_member_social → Request access token → Allow\n"
+              "2. Click \"Copy token\". That's all: this script picks it up from the clipboard.\n"
+              f"Opening {TOKEN_GENERATOR_URL}", flush=True)
+        if not args.no_browser:
+            webbrowser.open(TOKEN_GENERATOR_URL)
+        token, me = wait_for_token(args.timeout)
+        clear_clipboard(token)
+    ok, msg = identity_check(args.expect or "", me)
+    if not ok:
+        raise SystemExit(f"Not saved: {msg}. Sign in to LinkedIn as yourself and run `login` again.")
+    days = args.days
+    save_env({"LINKEDIN_ACCESS_TOKEN": token,
+              "LINKEDIN_TOKEN_EXPIRES_AT": str(int(time.time() + days * 86400)),
+              "LINKEDIN_PERSON_URN": f"urn:li:person:{me['sub']}"})
+    print(f"{msg}. Token saved to .env (assumed valid {days} days; renew with `login` when warned).")
+    sync_session("push")
+    return 0
+
+
 def cmd_whoami(_args) -> None:
     env = ensure_session()
     if not env.get("LINKEDIN_ACCESS_TOKEN"):
-        raise SystemExit("No LinkedIn token. Run `auth` once on any device; other devices and cloud runs "
+        raise SystemExit("No LinkedIn token. Run `login` once on any device; other devices and cloud runs "
                          "then pull it (state_sync.py secrets).")
     me = userinfo(env["LINKEDIN_ACCESS_TOKEN"])
     days = token_days_left(env)
@@ -359,7 +457,7 @@ def cmd_token_status(_args) -> int:
     if days is None:
         print("token present, expiry unknown")
         return 0
-    print(f"token expires in {days:.1f} days" + ("  ← re-run `auth` soon" if days < RENEW_DAYS else ""))
+    print(f"token expires in {days:.1f} days" + ("  ← run `login` again soon" if days < RENEW_DAYS else ""))
     return 1 if days < RENEW_DAYS else 0
 
 
@@ -459,6 +557,12 @@ def cmd_list(_args) -> None:
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
+    lg = sub.add_parser("login")
+    lg.add_argument("--expect", help="your LinkedIn name or profile URL, to check the token is yours")
+    lg.add_argument("--timeout", type=float, default=300, help="seconds to wait for the copied token")
+    lg.add_argument("--days", type=int, default=TOKEN_LIFETIME_DAYS, help="token lifetime to record")
+    lg.add_argument("--stdin", action="store_true", help="read the token from stdin instead of the clipboard")
+    lg.add_argument("--no-browser", action="store_true")
     a = sub.add_parser("auth")
     a.add_argument("--port", type=int, default=REDIRECT_PORT)
     sub.add_parser("whoami")
@@ -481,7 +585,7 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("id")
     sub.add_parser("list")
     args = p.parse_args(argv)
-    handlers = {"auth": cmd_auth, "whoami": cmd_whoami, "token-status": cmd_token_status, "approve": cmd_approve,
+    handlers = {"login": cmd_login, "auth": cmd_auth, "whoami": cmd_whoami, "token-status": cmd_token_status, "approve": cmd_approve,
                 "post": cmd_post, "publish-due": cmd_publish_due, "mark-posted": cmd_mark_posted,
                 "cancel": cmd_cancel, "list": cmd_list}
     rc = handlers[args.cmd](args)

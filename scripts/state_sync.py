@@ -217,7 +217,7 @@ def secrets_pull(state_dir: Path) -> str:
     """Decrypt the shared session into .env when it is newer than this device's."""
     bundle_path = state_dir / vault.BUNDLE_REL
     if not bundle_path.is_file():
-        return "secrets: no shared LinkedIn session yet (sign in once with `linkedin.py auth`)"
+        return "secrets: no shared LinkedIn session yet (sign in once with `/pro-network-skill:setup` or `linkedin.py login`)"
     key = _vault_key()
     if key is None:
         return NO_KEY.format("restored")

@@ -58,11 +58,13 @@ The owner's own developer app (linkedin.com/developers, associated with a Linked
 | Sign In with LinkedIn using OpenID Connect | `openid profile` | `whoami`: identity check before publishing |
 | Share on LinkedIn | `w_member_social` | Publishing approved text posts (`/rest/posts`, falling back to `/v2/ugcPosts`) |
 
-Client: `skills/campaign-engine/scripts/linkedin.py` (stdlib). Commands: `auth`, `whoami`, `token-status`, `approve`, `publish-due`, `post`, `mark-posted`, `cancel`, `list`. Tokens last 60 days (no refresh for self-serve apps) and live in the git-ignored `.env`. They never go in this repo. `LinkedIn-Version` comes from `preferences.yaml` → `linkedin.api_version`; update it when LinkedIn sunsets a version (HTTP 426).
+Client: `skills/campaign-engine/scripts/linkedin.py` (stdlib). Commands: `login`, `auth`, `whoami`, `token-status`, `approve`, `publish-due`, `post`, `mark-posted`, `cancel`, `list`. Tokens last 60 days (no refresh for self-serve apps) and live in the git-ignored `.env`. They never go in this repo. `LinkedIn-Version` comes from `preferences.yaml` → `linkedin.api_version`; update it when LinkedIn sunsets a version (HTTP 426).
 
 **Approval-gated:** `approve`, `post` and `publish-due`. `approve`/`post` take `--owner-approved` only after the owner's yes to that exact text; the queue (`data/linkedin-posts.jsonl`) freezes the text and its hash and enforces the posting limits.
 
-**Shared session: sign in once.** `auth` on any device saves the session (app credentials + token) to the private state repo, **encrypted** with a vault key (`secrets/linkedin.env.enc`, see `scripts/secret_vault.py`). Every command that needs the token pulls it into `.env` when the device has none or it is within 7 days of expiry. An older token never replaces a newer one. Each device holds only the vault key, which does not expire: the macOS Keychain on a Mac, `PRO_NETWORK_SECRETS_KEY` in the cloud environment's secrets. Set it up with `state_sync.py secrets init` (first device), then `secrets show-key --copy` there and `secrets import-key --paste` on each other device. Never print, log or commit the vault key or the decrypted session.
+**Sign in: `/setup <profile URL or name>` (`linkedin.py login`).** No client ID or secret is needed. It opens LinkedIn's OAuth Token Generator, where the owner picks the app, ticks the three scopes, approves and clicks *Copy token*. The script picks the token up from the clipboard, checks it belongs to the owner, records a 60-day expiry and clears the clipboard. Claude never clicks on linkedin.com. `auth` (browser redirect with `LINKEDIN_CLIENT_ID`/`SECRET` in `.env`) remains an alternative.
+
+**Shared session: sign in once.** `login` or `auth` on any device saves the session (token, plus app credentials when used) to the private state repo, **encrypted** with a vault key (`secrets/linkedin.env.enc`, see `scripts/secret_vault.py`). Every command that needs the token pulls it into `.env` when the device has none or it is within 7 days of expiry. An older token never replaces a newer one. Each device holds only the vault key, which does not expire: the macOS Keychain on a Mac, `PRO_NETWORK_SECRETS_KEY` in the cloud environment's secrets. Set it up with `state_sync.py secrets init` (first device), then `secrets show-key --copy` there and `secrets import-key --paste` on each other device. Never print, log or commit the vault key or the decrypted session.
 
 Run `whoami` once per session and check it matches `config/profile.md` before publishing. Without a valid token, posts are handed to the owner as copy-ready text and recorded with `mark-posted`.
 
@@ -410,6 +412,7 @@ Installed as a plugin, each command is prefixed: `/pro-network-skill:<command>` 
 | Say | Does |
 |-----|------|
 | `/onboard` | First-run setup (12) |
+| `/setup <profile URL or name>` | Hands-off LinkedIn sign-in for all devices and cloud runs: token, encryption, private-repo commit (3.1) |
 | `/plan-campaign [topic?]` | Module 1 planning (6.1) |
 | `/daily` | Daily Run now (10) |
 | `/write <idea> [flavour] [segment]` | Post Writer → Post-or-Not |
@@ -429,7 +432,7 @@ Installed as a plugin, each command is prefixed: `/pro-network-skill:<command>` 
 ## 12. Onboarding (first run)
 
 1. Ask the owner to fill `config/profile.md` from `profile.example.md` (or interview them in ≤ 8 questions and write it).
-2. Optionally set up the LinkedIn developer app and run `linkedin.py auth` + `whoami` (3.1). Without it, posts are handed over as copy-ready text.
+2. Optionally set up the LinkedIn developer app and run `/setup <profile URL>` (3.1). Without it, posts are handed over as copy-ready text.
 3. Ask for the LinkedIn data export → build `audiences/segments.md`.
 4. Ask for the master CV → `data/cv/master.*`.
 5. Build `content/pillars.md` and a starter swipe file (10 posts).
