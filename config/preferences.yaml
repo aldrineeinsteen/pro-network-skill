@@ -51,8 +51,8 @@ connections:
 approval:
   mode: per_item               # per_item | per_batch
 
-# Official LinkedIn API (publishing only). Token and client secrets live in .env
-# or the cloud environment's secrets, never here.
+# Official LinkedIn API (publishing only). Token and client secrets live in .env, never here.
+# Shared between devices and cloud runs only encrypted, via the state repo (state_sync.py secrets).
 linkedin:
   api_version: "202611"        # LinkedIn-Version header (YYYYMM); bump when LinkedIn sunsets it (HTTP 426)
 
@@ -60,7 +60,9 @@ linkedin:
 # The cloud copy of this public repo has no git-ignored files, so
 # scripts/state_sync.py pulls them from a PRIVATE repo and pushes them back.
 # Env vars PRO_NETWORK_STATE_REPO / PRO_NETWORK_STATE_DIR override these.
+# The vault key for the shared LinkedIn session is never here: macOS Keychain on a Mac,
+# PRO_NETWORK_SECRETS_KEY in the cloud environment.
 state:
-  mode: local                  # local | private-repo
-  repo: ""                     # e.g. https://github.com/<owner>/pro-network-private.git
+  mode: private-repo           # local | private-repo
+  repo: "https://github.com/aldrineeinsteen/pro-network-private.git"
   dir: "../pro-network-private"

@@ -25,6 +25,12 @@ Commands (run from the workspace root):
 With no token, publish-due prints the copy-ready text instead of posting, and
 the owner posts it by hand and then runs mark-posted.
 
+Shared session (sign in once, use everywhere): when a private state repo and a
+vault key are set up (scripts/state_sync.py, `secrets`), `auth` saves the new
+session to the state repo encrypted, and every command that needs the token first
+pulls the shared session if this device has none or its token is within 7 days of
+expiry. Without that setup, each device keeps its own .env as before.
+
 Settings come from the environment or .env: LINKEDIN_CLIENT_ID, LINKEDIN_CLIENT_SECRET,
 LINKEDIN_ACCESS_TOKEN, LINKEDIN_TOKEN_EXPIRES_AT, LINKEDIN_PERSON_URN, plus
 LINKEDIN_API_VERSION (default from preferences.yaml, else 202611).
@@ -57,12 +63,16 @@ UGC_URL = "https://api.linkedin.com/v2/ugcPosts"
 SCOPES = "openid profile w_member_social"
 DEFAULT_API_VERSION = "202611"
 REDIRECT_PORT = 8765
+RENEW_DAYS = 7
 
 ROOT = Path(os.environ.get("PRO_NETWORK_ROOT", Path.cwd()))
 ENV_FILE = ROOT / ".env"
 QUEUE = ROOT / "data" / "linkedin-posts.jsonl"
 PREFS = ROOT / "config" / "preferences.yaml"
 PUBLISHED = {"published", "manual-published"}
+# The state-sync script that carries the encrypted session between devices (repo or plugin root).
+STATE_SYNC = Path(__file__).resolve().parents[3] / "scripts" / "state_sync.py"
+TOKEN_KEYS = ("LINKEDIN_ACCESS_TOKEN", "LINKEDIN_TOKEN_EXPIRES_AT", "LINKEDIN_PERSON_URN")
 
 
 # --------------------------------------------------------------------------- settings
@@ -73,8 +83,22 @@ def load_env() -> dict[str, str]:
             m = re.match(r"\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$", line)
             if m and not line.lstrip().startswith("#"):
                 values[m.group(1)] = m.group(2).strip().strip('"').strip("'")
-    values.update({k: v for k, v in os.environ.items() if k.startswith("LINKEDIN_")})
+    environ = {k: v for k, v in os.environ.items() if k.startswith("LINKEDIN_")}
+    if _expiry(values) > _expiry(environ):
+        # .env holds a newer session (e.g. pulled from the state repo): an older
+        # token left in the environment's secrets must not shadow it.
+        environ = {k: v for k, v in environ.items() if k not in TOKEN_KEYS}
+    values.update(environ)
     return values
+
+
+def _expiry(values: dict[str, str]) -> float:
+    if not values.get("LINKEDIN_ACCESS_TOKEN"):
+        return 0.0
+    try:
+        return float(values.get("LINKEDIN_TOKEN_EXPIRES_AT") or 0)
+    except ValueError:
+        return 0.0
 
 
 def save_env(updates: dict[str, str]) -> None:
@@ -241,9 +265,35 @@ def have_token(env: dict[str, str]) -> bool:
     return bool(env.get("LINKEDIN_ACCESS_TOKEN") and env.get("LINKEDIN_PERSON_URN")) and (days is None or days > 0)
 
 
+# --------------------------------------------------------------------------- shared session
+def sync_session(direction: str) -> None:
+    """Run `state_sync.py secrets pull|push`. Silent when no state repo is set up."""
+    if not STATE_SYNC.is_file():
+        return
+    import subprocess
+    res = subprocess.run([sys.executable, str(STATE_SYNC), "secrets", direction], capture_output=True, text=True,
+                         env={**os.environ, "PRO_NETWORK_ROOT": str(ROOT)})
+    out = (res.stdout + res.stderr).strip()
+    if "No state repo configured" in out:
+        return
+    for line in out.splitlines():
+        print(line if line.startswith("secrets") else f"secrets: {line}", file=sys.stderr)
+
+
+def ensure_session(need_app: bool = False) -> dict[str, str]:
+    """Load settings, first pulling the shared session when this device lacks a usable one."""
+    env = load_env()
+    days = token_days_left(env)
+    stale = not have_token(env) or (days is not None and days < RENEW_DAYS)
+    if stale or (need_app and not (env.get("LINKEDIN_CLIENT_ID") and env.get("LINKEDIN_CLIENT_SECRET"))):
+        sync_session("pull")
+        env = load_env()
+    return env
+
+
 # --------------------------------------------------------------------------- commands
 def cmd_auth(args) -> None:
-    env = load_env()
+    env = ensure_session(need_app=True)
     cid, secret = env.get("LINKEDIN_CLIENT_ID"), env.get("LINKEDIN_CLIENT_SECRET")
     if not cid or not secret:
         raise SystemExit("Set LINKEDIN_CLIENT_ID and LINKEDIN_CLIENT_SECRET in .env (from your app at "
@@ -286,12 +336,14 @@ def cmd_auth(args) -> None:
               "LINKEDIN_TOKEN_EXPIRES_AT": str(int(time.time() + int(tok.get("expires_in", 0)))),
               "LINKEDIN_PERSON_URN": f"urn:li:person:{me['sub']}"})
     print(f"Signed in as {me.get('name')}. Token saved to .env, valid {int(tok.get('expires_in', 0)) // 86400} days.")
+    sync_session("push")  # share it with the owner's other devices and cloud runs
 
 
 def cmd_whoami(_args) -> None:
-    env = load_env()
+    env = ensure_session()
     if not env.get("LINKEDIN_ACCESS_TOKEN"):
-        raise SystemExit("No LinkedIn token. Run `auth` (or set LINKEDIN_ACCESS_TOKEN in the cloud environment).")
+        raise SystemExit("No LinkedIn token. Run `auth` once on any device; other devices and cloud runs "
+                         "then pull it (state_sync.py secrets).")
     me = userinfo(env["LINKEDIN_ACCESS_TOKEN"])
     days = token_days_left(env)
     print(json.dumps({"name": me.get("name"), "person_urn": f"urn:li:person:{me.get('sub')}",
@@ -299,7 +351,7 @@ def cmd_whoami(_args) -> None:
 
 
 def cmd_token_status(_args) -> int:
-    env = load_env()
+    env = ensure_session()
     days = token_days_left(env)
     if not env.get("LINKEDIN_ACCESS_TOKEN"):
         print("no token: posts will be handed over as copy-ready text")
@@ -307,8 +359,8 @@ def cmd_token_status(_args) -> int:
     if days is None:
         print("token present, expiry unknown")
         return 0
-    print(f"token expires in {days:.1f} days" + ("  ← re-run `auth` soon" if days < 7 else ""))
-    return 1 if days < 7 else 0
+    print(f"token expires in {days:.1f} days" + ("  ← re-run `auth` soon" if days < RENEW_DAYS else ""))
+    return 1 if days < RENEW_DAYS else 0
 
 
 def cmd_approve(args, publish_at: datetime | None = None) -> dict:
@@ -335,7 +387,7 @@ def cmd_approve(args, publish_at: datetime | None = None) -> dict:
 
 
 def cmd_publish_due(args, only: str | None = None) -> int:
-    env, items, t = load_env(), read_queue(), now()
+    env, items, t = ensure_session(), read_queue(), now()
     per_day, per_week = limits()
     due = sorted((i for i in items if i["status"] == "approved" and datetime.fromisoformat(i["publish_at"]) <= t
                   and (only is None or i["id"] == only)),
